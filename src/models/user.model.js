@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
+import crypto from "crypto";
 
 const userSchema = new mongoose.Schema({
   name: String,
@@ -51,9 +52,22 @@ userSchema.methods.generateVerificationCode = function () {
 };
 
 userSchema.methods.generateToken = async function () {
-  return await jwt.sign({ id: this._id }, process.env.JWT_SECRET_KEY, {
+  return jwt.sign({ id: this._id }, process.env.JWT_SECRET_KEY, {
     expiresIn: process.env.JWT_EXPIRE,
   });
+};
+
+userSchema.methods.generateResetToken = function () {
+  const resetToken = crypto.randomBytes(20).toString("hex");
+
+  this.resetpasswordToken = crypto
+    .createHash("sha256")
+    .update(resetToken)
+    .digest("hex");
+  
+    this.resetpasswordExpire = Date.now() + 15 * 60 * 100;
+
+  return resetToken;
 };
 
 const userModle = new mongoose.model("User", userSchema);

@@ -1,6 +1,6 @@
 import nodemailer from "nodemailer";
 
-export const sendEmail = async (email, subject, message) => {
+export const sendEmail = async ({email, subject, message}) => {
   const transporter = nodemailer.createTransport({
     service: process.env.SMTP_SERVICE,
     auth: {

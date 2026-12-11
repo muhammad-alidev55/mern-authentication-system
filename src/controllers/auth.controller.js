@@ -5,6 +5,7 @@ import userModle from "../models/user.model.js";
 import catchAsyncError from "../middlewares/catchAsyncError.js";
 import { sendEmail } from "../utils/sendEmail.js";
 import { sendToken } from "../utils/sendToken.js";
+import crypto from "crypto";
 
 const registerUser = catchAsyncError(async (req, res, next) => {
   const { name, email, password, phone, verificationMethod } = req.body;
@@ -81,7 +82,7 @@ async function sendVerificationCode(
   try {
     if (verificationMethod == "email") {
       const message = generateEmailTemplate(verificationCode, userName);
-      await sendEmail(email, "Your Verification Code", message);
+      await sendEmail({ email, subject: "Your Verification Code", message });
     } else {
       throw new ErrorHandler("Missing Verification Method");
     }
@@ -450,6 +451,97 @@ export const login = catchAsyncError(async (req, res, next) => {
     return next(new ErrorHandler("Password Incorrect.", 400));
   }
   sendToken(user, 200, "User logged In Successfully", res);
+});
+
+export const logOut = catchAsyncError(async (req, res, next) => {
+  res
+    .status(200)
+    .cookie("token", "", {
+      expires: new Date(Date.now()),
+      httpOnly: true,
+    })
+    .json({
+      success: true,
+      message: "User logeed out succesfully!",
+    });
+});
+
+export const getUser = catchAsyncError(async (req, res, next) => {
+  const user = req.user;
+  res.status(200).json({
+    success: true,
+    message: "User fetched successfully",
+    user,
+  });
+});
+
+export const forgetPassword = catchAsyncError(async (req, res, next) => {
+  const { email } = req.body;
+  const user = await userModle.findOne({
+    email,
+    accountVerified: true,
+  });
+  if (!user) {
+    return next(new ErrorHandler("User not found.", 404));
+  }
+  const resetToken = user.generateResetToken();
+  await user.save({ validateBeforeSave: false });
+  const resetpasswordUrl = `${process.env.FRONTEND_URL}/password/reset/${resetToken}`;
+  const message = `Your reset password token is \n\n ${resetpasswordUrl}. if you don't requested for this email ignore it.`;
+
+  try {
+    sendEmail({
+      email,
+      subject: "MERN Authentication App Reset Password",
+      message,
+    });
+    res.status(200).json({
+      success: true,
+      message: `Email for reset password sent to ${user.email} successfully`,
+    });
+  } catch (error) {
+    user.resetpasswordToken = undefined;
+    user.resetpasswordExpire = undefined;
+    await user.save({ validateBeforeSave: false });
+    return next(
+      new ErrorHandler(error.message || "Cannot Reset password Token."),
+      400,
+    );
+  }
+});
+
+export const resetPassword = catchAsyncError(async (req, res, next) => {
+  const { token } = req.params;
+  const resetpasswordToken = crypto
+    .createHash("sha256")
+    .update(token)
+    .digest("hex");
+
+  const user = await userModle.findOne({
+    resetpasswordToken,
+    resetpasswordExpire: { $gt: Date.now() },
+  });
+  if (!user) {
+    return next(
+      new ErrorHandler(
+        "Invalid reset paswword token or has been expired.",
+        400,
+      ),
+    );
+  }
+
+  if (req.body.password !== req.body.confirmPassword) {
+    return next(
+      new ErrorHandler("Password & Confirm pssword do not match.", 400),
+    );
+  }
+
+  user.password = req.body.password;
+  user.resetpasswordToken = undefined;
+  user.resetpasswordExpire = undefined;
+  await user.save();
+
+  sendToken(user, 200, "Reset password Successfully", res);
 });
 
 export default registerUser;
