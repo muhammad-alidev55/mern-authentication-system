@@ -4,6 +4,7 @@ import express from "express";
 import cors from "cors";
 import { errorMiddleware } from "./middlewares/error.middleware.js";
 import userRouter from "./routes/user.routes.js";
+import {removeUnverifiedAccounts} from "./automation/delUnverfiedAccounts.js"
 
 const app = express()
 configDotenv({path: "./.env"})
@@ -21,6 +22,8 @@ app.use(express.json());
 app.use(express.urlencoded({extended: true}));
 
 app.use("/api/v1", userRouter)
+
+removeUnverifiedAccounts()
 
 app.use(errorMiddleware)
 

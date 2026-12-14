@@ -1,0 +1,8 @@
+.home {
+  min-height: 100vh;
+}
+
+/* offset in-page anchors so the sticky navbar doesn't cover headings */
+.home section[id] {
+  scroll-margin-top: 68px;
+}

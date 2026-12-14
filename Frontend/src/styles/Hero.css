@@ -1,0 +1,116 @@
+.hero {
+  padding: 72px 24px 88px;
+}
+
+.hero-inner {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  align-items: center;
+  gap: 64px;
+  max-width: 1160px;
+  margin: 0 auto;
+}
+
+.hero-copy h1 {
+  margin-bottom: 20px;
+  font-size: clamp(42px, 6vw, 76px);
+  font-weight: 800;
+  line-height: 1.02;
+}
+
+.hero-copy p {
+  max-width: 54ch;
+  margin-bottom: 32px;
+  font-size: 19px;
+  line-height: 1.7;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.account-card {
+  padding: 28px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 24px 48px -28px rgba(14, 42, 36, 0.35);
+}
+
+.account-card-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 22px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--ink);
+  background: var(--brand-glow);
+  border-radius: 16px;
+}
+
+.account-card-head h2 {
+  margin-bottom: 6px;
+  font-size: 22px;
+  word-break: break-word;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--danger);
+  background: var(--danger-bg);
+  border-radius: 999px;
+}
+
+.badge.ok {
+  color: var(--brand-strong);
+  background: #dff3e8;
+}
+
+.account-card dl > div {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.account-card dl > div:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.account-card dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.account-card dd {
+  font-weight: 600;
+  color: var(--ink);
+  word-break: break-all;
+}
+
+@media (max-width: 900px) {
+  .hero {
+    padding: 44px 20px 56px;
+  }
+
+  .hero-inner {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+}

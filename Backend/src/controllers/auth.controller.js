@@ -8,46 +8,32 @@ import { sendToken } from "../utils/sendToken.js";
 import crypto from "crypto";
 
 const registerUser = catchAsyncError(async (req, res, next) => {
-  const { name, email, password, phone, verificationMethod } = req.body;
+  const { name, email, password, verificationMethod } = req.body;
 
-  if (!name || !email || !password || !phone) {
+  if (!name || !email || !password) {
     throw new ErrorHandler("All fields are required.", 400);
   }
 
-  const validatePhoneNumber = (phone) => {
-    const phoneRegex = /^\+923[0-9]{9}$/;
-    return phoneRegex.test(phone);
-  };
-
-  if (!validatePhoneNumber(phone)) {
-    throw new ErrorHandler("Invalid Phone Number", 400);
-  }
-
   const isUserExist = await userModle.findOne({
-    $or: [
-      { email, accountVerified: true },
-      { phone, accountVerified: true },
-    ],
+    email,
+    accountVerified: true,
   });
 
   if (isUserExist) {
-    throw new ErrorHandler(
-      "Phone or Email is already exist. Try with another.",
-      400,
-    );
+    throw new ErrorHandler("Email is already exist. Try with another.", 400);
   }
 
   const userRegisterAttempts = await userModle.find({
-    $or: [
-      { email, accountVerified: false },
-      { phone, accountVerified: false },
-    ],
+    email,
+    accountVerified: true,
   });
 
   if (userRegisterAttempts.length >= 3) {
-    throw new ErrorHandler(
-      "You reached the maximum (3) limits. Please Try Again later.",
-      400,
+    return next(
+      new ErrorHandler(
+        "You reached the maximum (3) limits. Please Try Again later.",
+        400,
+      ),
     );
   }
 
@@ -55,37 +41,18 @@ const registerUser = catchAsyncError(async (req, res, next) => {
     name,
     email,
     password,
-    phone,
     accountVerified: false,
   });
 
   const verificationCode = user.generateVerificationCode();
   await user.save();
-  await sendVerificationCode(
-    verificationMethod,
-    verificationCode,
-    phone,
-    email,
-    res,
-    user.name,
-  );
+  await sendVerificationCode(verificationCode, email, res, user.name);
 });
 
-async function sendVerificationCode(
-  verificationMethod,
-  verificationCode,
-  phone,
-  email,
-  res,
-  userName,
-) {
+async function sendVerificationCode(verificationCode, email, res, userName) {
   try {
-    if (verificationMethod == "email") {
-      const message = generateEmailTemplate(verificationCode, userName);
-      await sendEmail({ email, subject: "Your Verification Code", message });
-    } else {
-      throw new ErrorHandler("Missing Verification Method");
-    }
+    const message = generateEmailTemplate(verificationCode, userName);
+    await sendEmail({ email, subject: "Your Verification Code", message });
 
     res.status(200).json({
       success: true,
@@ -362,25 +329,11 @@ function generateEmailTemplate(verificationCode, userName) {
 }
 
 export const verifyOTP = catchAsyncError(async (req, res, next) => {
-  const { email, phone, Otp } = req.body;
-
-  const validatePhoneNumber = (phone) => {
-    const phoneRegex = /^\+923[0-9]{9}$/;
-    return phoneRegex.test(phone);
-  };
-
-  if (!validatePhoneNumber(phone)) {
-    throw new ErrorHandler("Invalid Phone Number", 400);
-  }
+  const { email, Otp } = req.body;
 
   try {
     const userAllEntries = await userModle
-      .find({
-        $or: [
-          { email, accountVerified: false },
-          { phone, accountVerified: false },
-        ],
-      })
+      .find({ email, accountVerified: false })
       .sort({ createdAt: -1 });
 
     if (!userAllEntries) {
@@ -392,12 +345,9 @@ export const verifyOTP = catchAsyncError(async (req, res, next) => {
     if (userAllEntries.length > 1) {
       user = userAllEntries[0];
 
-      await userModle.DeleteMany({
+      await userModle.deleteMany({
         _id: { $ne: user._id },
-        $or: [
-          { email, accountVerified: false },
-          { phone, accountVerified: false },
-        ],
+        $or: [{ email, accountVerified: false }],
       });
     } else {
       user = userAllEntries[0];
@@ -413,7 +363,7 @@ export const verifyOTP = catchAsyncError(async (req, res, next) => {
     ).getTime();
 
     if (currentTime > verificationCodeExpire) {
-      return next(new ErrorHandler("OTP Expired."), 400);
+      return next(new ErrorHandler("OTP Expired.", 400));
     }
 
     user.accountVerified = true;
@@ -445,11 +395,13 @@ export const login = catchAsyncError(async (req, res, next) => {
     return next(new ErrorHandler("User not found.", 400));
   }
 
-  const isPasswordMatched = user.comparePassword(password);
+  const isPasswordMatched = await user.comparePassword(password);
 
   if (!isPasswordMatched) {
     return next(new ErrorHandler("Password Incorrect.", 400));
   }
+
+  user.password = undefined;
   sendToken(user, 200, "User logged In Successfully", res);
 });
 

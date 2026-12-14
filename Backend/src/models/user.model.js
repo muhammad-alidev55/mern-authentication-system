@@ -3,26 +3,24 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
 
-const userSchema = new mongoose.Schema({
-  name: String,
-  email: String,
-  password: {
-    type: String,
-    minlength: [6, "Password must be contain more than 6 characters."],
-    maxlength: [32, "Password cannot be more than 32 characters."],
-    select: false,
+const userSchema = new mongoose.Schema(
+  {
+    name: String,
+    email: String,
+    password: {
+      type: String,
+      minlength: [6, "Password must be contain more than 6 characters."],
+      maxlength: [32, "Password cannot be more than 32 characters."],
+      select: false,
+    },
+    accountVerified: { type: Boolean, default: false },
+    verificationCode: Number,
+    verificationCodeExpire: Date,
+    resetpasswordToken: String,
+    resetpasswordExpire: Date,
   },
-  phone: String,
-  accountVerified: { type: Boolean, default: false },
-  verificationCode: Number,
-  verificationCodeExpire: Date,
-  resetpasswordToken: String,
-  resetpasswordExpire: Date,
-  accountAt: {
-    type: Date,
-    default: Date.now(),
-  },
-});
+  { timestamps: true },
+);
 
 userSchema.pre("save", async function () {
   if (!this.isModified("password")) {
@@ -64,8 +62,8 @@ userSchema.methods.generateResetToken = function () {
     .createHash("sha256")
     .update(resetToken)
     .digest("hex");
-  
-    this.resetpasswordExpire = Date.now() + 15 * 60 * 100;
+
+  this.resetpasswordExpire = Date.now() + 15 * 60 * 1000;
 
   return resetToken;
 };
